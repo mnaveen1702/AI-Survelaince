@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SurveilAI - Smart Surveillance Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --dark-color: #34495e;
+            --light-color: #ecf0f1;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-active { background-color: var(--success-color); }
+        .status-inactive { background-color: var(--danger-color); }
+        .status-warning { background-color: var(--warning-color); }
+
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+
+        .metric-card {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .metric-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .alert-item {
+            border-left: 4px solid var(--danger-color);
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: white;
+            border-radius: 5px;
+        }
+
+        .alert-high { border-left-color: var(--warning-color); }
+        .alert-critical { border-left-color: var(--danger-color); }
+
+        .camera-feed {
+            background-color: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .camera-feed img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.7));
+            color: white;
+            padding: 10px;
+        }
+
+        .detection-box {
+            position: absolute;
+            border: 2px solid;
+            border-radius: 3px;
+        }
+
+        .detection-normal { border-color: var(--success-color); }
+        .detection-medium { border-color: var(--warning-color); }
+        .detection-high { border-color: var(--danger-color); }
+
+        .real-time-indicator {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .sidebar {
+            background-color: var(--primary-color);
+            min-height: 100vh;
+            color: white;
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin: 2px 0;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: var(--danger-color);
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 0.7rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shield-alt me-2"></i>
+                SurveilAI
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-circle me-1"></i>
+                        Admin
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i>Settings</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-2 sidebar">
+                <div class="d-flex flex-column flex-shrink-0 p-3">
+                    <ul class="nav nav-pills flex-column mb-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link active">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link">
+                                <i class="fas fa-video me-2"></i>
+                                Cameras
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Alerts
+                                <span class="notification-badge" id="alertCount">0</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link">
+                                <i class="fas fa-chart-line me-2"></i>
+                                Analytics
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link">
+                                <i class="fas fa-cog me-2"></i>
+                                Settings
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-10 main-content">
+                <!-- System Status -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-info-circle me-2"></i>
+                                System Status
+                                <span class="real-time-indicator float-end">
+                                    <i class="fas fa-circle text-success"></i>
+                                    Real-time
+                                </span>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="metric-card">
+                                            <div class="metric-value" id="camerasConnected">2</div>
+                                            <div class="metric-label">Cameras Connected</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="metric-card">
+                                            <div class="metric-value" id="activeAlerts">0</div>
+                                            <div class="metric-label">Active Alerts</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="metric-card">
+                                            <div class="metric-value" id="detectionsToday">127</div>
+                                            <div class="metric-label">Detections Today</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="metric-card">
+                                            <div class="metric-value" id="systemUptime">99.9%</div>
+                                            <div class="metric-label">System Uptime</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Feeds and Alerts -->
+                <div class="row">
+                    <!-- Camera Feeds -->
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-video me-2"></i>
+                                Live Camera Feeds
+                            </div>
+                            <div class="card-body">
+                                <div class="row" id="cameraFeeds">
+                                    <!-- Camera feeds will be dynamically loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Alerts -->
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Recent Alerts
+                            </div>
+                            <div class="card-body">
+                                <div id="recentAlerts">
+                                    <!-- Alerts will be dynamically loaded here -->
+                                    <div class="text-center text-muted">
+                                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                                        <p>No active alerts</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detection Log -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-list me-2"></i>
+                                Recent Detections
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Time</th>
+                                                <th>Camera</th>
+                                                <th>Detection</th>
+                                                <th>Confidence</th>
+                                                <th>Threat Level</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="detectionLog">
+                                            <!-- Detection log will be dynamically loaded here -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    <script>
+        // Initialize Socket.IO connection
+        const socket = io();
+
+        // Global variables
+        let systemStatus = {};
+        let cameras = [];
+        let alerts = [];
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSystemStatus();
+            loadCameras();
+            loadAlerts();
+            loadDetectionLog();
+            
+            // Set up real-time updates
+            setupRealTimeUpdates();
+        });
+
+        // Load system status
+        async function loadSystemStatus() {
+            try {
+                const response = await fetch('/api/status');
+                systemStatus = await response.json();
+                updateSystemStatus();
+            } catch (error) {
+                console.error('Error loading system status:', error);
+            }
+        }
+
+        // Load cameras
+        async function loadCameras() {
+            try {
+                const response = await fetch('/api/cameras');
+                const data = await response.json();
+                cameras = data.cameras;
+                updateCameraFeeds();
+            } catch (error) {
+                console.error('Error loading cameras:', error);
+            }
+        }
+
+        // Load alerts
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/alerts?status=active&limit=5');
+                const data = await response.json();
+                alerts = data.alerts;
+                updateAlerts();
+            } catch (error) {
+                console.error('Error loading alerts:', error);
+            }
+        }
+
+        // Load detection log
+        async function loadDetectionLog() {
+            try {
+                // Mock detection log data
+                const mockDetections = [
+                    {
+                        time: new Date().toLocaleTimeString(),
+                        camera: 'Main Entrance',
+                        detection: 'Person',
+                        confidence: '95%',
+                        threatLevel: 'Normal',
+                        status: 'Processed'
+                    },
+                    {
+                        time: new Date(Date.now() - 30000).toLocaleTimeString(),
+                        camera: 'Parking Lot',
+                        detection: 'Vehicle',
+                        confidence: '87%',
+                        threatLevel: 'Normal',
+                        status: 'Processed'
+                    }
+                ];
+                updateDetectionLog(mockDetections);
+            } catch (error) {
+                console.error('Error loading detection log:', error);
+            }
+        }
+
+        // Update system status display
+        function updateSystemStatus() {
+            document.getElementById('camerasConnected').textContent = systemStatus.cameras_connected || 0;
+            document.getElementById('activeAlerts').textContent = systemStatus.alerts_active || 0;
+        }
+
+        // Update camera feeds
+        function updateCameraFeeds() {
+            const container = document.getElementById('cameraFeeds');
+            container.innerHTML = '';
+
+            cameras.forEach(camera => {
+                const cameraElement = createCameraElement(camera);
+                container.appendChild(cameraElement);
+            });
+        }
+
+        // Create camera element
+        function createCameraElement(camera) {
+            const col = document.createElement('div');
+            col.className = 'col-md-6 mb-3';
+            
+            col.innerHTML = `
+                <div class="camera-feed">
+                    <img src="https://via.placeholder.com/400x200/2c3e50/ffffff?text=${encodeURIComponent(camera.name)}" 
+                         alt="${camera.name}">
+                    <div class="camera-overlay">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>${camera.name}</strong><br>
+                                <small>${camera.location}</small>
+                            </div>
+                            <div>
+                                <span class="status-indicator status-${camera.status}"></span>
+                                ${camera.status}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return col;
+        }
+
+        // Update alerts
+        function updateAlerts() {
+            const container = document.getElementById('recentAlerts');
+            const badge = document.getElementById('alertCount');
+            
+            badge.textContent = alerts.length;
+            
+            if (alerts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center text-muted">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <p>No active alerts</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert-item alert-${alert.severity}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong>${alert.type.replace('_', ' ').toUpperCase()}</strong><br>
+                            <small>${alert.location}</small>
+                        </div>
+                        <span class="badge bg-${alert.severity === 'critical' ? 'danger' : 'warning'}">${alert.severity}</span>
+                    </div>
+                    <small class="text-muted">${new Date(alert.timestamp).toLocaleTimeString()}</small>
+                </div>
+            `).join('');
+        }
+
+        // Update detection log
+        function updateDetectionLog(detections) {
+            const tbody = document.getElementById('detectionLog');
+            
+            tbody.innerHTML = detections.map(detection => `
+                <tr>
+                    <td>${detection.time}</td>
+                    <td>${detection.camera}</td>
+                    <td>${detection.detection}</td>
+                    <td>${detection.confidence}</td>
+                    <td>
+                        <span class="badge bg-${detection.threatLevel === 'Normal' ? 'success' : 'warning'}">${detection.threatLevel}</span>
+                    </td>
+                    <td>${detection.status}</td>
+                </tr>
+            `).join('');
+        }
+
+        // Set up real-time updates
+        function setupRealTimeUpdates() {
+            // Listen for detection events
+            socket.on('detection', function(data) {
+                console.log('New detection:', data);
+                // Add detection to log
+                addDetectionToLog(data);
+            });
+
+            // Listen for alert events
+            socket.on('alert', function(data) {
+                console.log('New alert:', data);
+                // Add alert to list
+                addAlertToList(data);
+            });
+
+            // Listen for status updates
+            socket.on('status', function(data) {
+                console.log('Status update:', data);
+                systemStatus = data;
+                updateSystemStatus();
+            });
+
+            // Request initial status
+            socket.emit('request_status');
+        }
+
+        // Add detection to log
+        function addDetectionToLog(detection) {
+            const tbody = document.getElementById('detectionLog');
+            const row = document.createElement('tr');
+            
+            row.innerHTML = `
+                <td>${new Date().toLocaleTimeString()}</td>
+                <td>${detection.camera_id || 'Unknown'}</td>
+                <td>${detection.detections?.[0]?.class || 'Unknown'}</td>
+                <td>${detection.detections?.[0]?.confidence ? Math.round(detection.detections[0].confidence * 100) + '%' : 'N/A'}</td>
+                <td>
+                    <span class="badge bg-${detection.detections?.[0]?.threat_level === 'normal' ? 'success' : 'warning'}">${detection.detections?.[0]?.threat_level || 'unknown'}</span>
+                </td>
+                <td>Processed</td>
+            `;
+            
+            tbody.insertBefore(row, tbody.firstChild);
+            
+            // Remove old rows if too many
+            if (tbody.children.length > 50) {
+                tbody.removeChild(tbody.lastChild);
+            }
+        }
+
+        // Add alert to list
+        function addAlertToList(alert) {
+            alerts.unshift(alert);
+            if (alerts.length > 10) {
+                alerts.pop();
+            }
+            updateAlerts();
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            loadSystemStatus();
+            loadCameras();
+            loadAlerts();
+        }, 30000);
+    </script>
+</body>
+</html>
+
+

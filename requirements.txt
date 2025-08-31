@@ -1,0 +1,55 @@
+# AI/ML Core Dependencies
+tensorflow>=2.8.0
+torch>=1.12.0
+torchvision>=0.13.0
+opencv-python>=4.6.0
+numpy>=1.21.0
+scikit-learn>=1.1.0
+
+# Web Framework
+flask>=2.2.0
+flask-cors>=3.0.10
+flask-socketio>=5.3.0
+
+# Image/Data Processing
+pillow>=9.0.0
+matplotlib>=3.5.0
+seaborn>=0.11.0
+pandas>=1.5.0
+
+# Database
+pymongo>=4.2.0
+firebase-admin>=5.3.0
+
+# HTTP Requests
+requests>=2.28.0
+urllib3>=1.26.0
+
+# Notification Services
+twilio>=7.17.0
+sendgrid>=6.9.0
+
+# Utilities
+python-dotenv>=0.19.0
+pydantic>=1.9.0
+loguru>=0.6.0
+
+# Development & Testing
+pytest>=7.1.0
+pytest-cov>=3.0.0
+black>=22.3.0
+flake8>=4.0.0
+
+# Video/Realtime
+ffmpeg-python>=0.2.0
+imutils>=0.5.4
+websockets>=10.3
+
+# Security
+cryptography>=37.0.0
+bcrypt>=3.2.0
+
+# Monitoring
+prometheus-client>=0.14.0
+psutil>=5.9.0
+
